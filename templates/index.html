@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal — QR Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0D0F;
+    --surface:#14171A;
+    --surface-2:#1B1F23;
+    --line:#262B2F;
+    --accent:#4CFFA6;
+    --accent-dim:#245C43;
+    --text:#E8ECEF;
+    --muted:#7A8288;
+    --danger:#FF6B6B;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:32px 32px;
+    background-position:center;
+  }
+  .wrap{
+    max-width:1080px;
+    margin:0 auto;
+    padding:48px 24px 80px;
+  }
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:16px;
+    margin-bottom:40px;
+    flex-wrap:wrap;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin:0 0 10px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:clamp(32px,5vw,48px);
+    margin:0;
+    line-height:1.05;
+    letter-spacing:-0.01em;
+  }
+  .tagline{
+    color:var(--muted);
+    font-size:15px;
+    max-width:320px;
+    margin:0;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  @media (max-width:780px){
+    .grid{grid-template-columns:1fr;}
+  }
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:28px;
+  }
+  .panel-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 20px;
+    display:flex;
+    justify-content:space-between;
+  }
+  label{
+    display:block;
+    font-size:13px;
+    font-weight:500;
+    margin-bottom:8px;
+    color:var(--text);
+  }
+  .field{margin-bottom:20px;}
+  textarea, input[type="text"]{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--text);
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px;
+    border-radius:3px;
+    padding:12px 14px;
+    resize:vertical;
+    min-height:64px;
+  }
+  textarea:focus, input:focus, select:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+    border-color:var(--accent);
+  }
+  .row{
+    display:flex;
+    gap:14px;
+  }
+  .row .field{flex:1;}
+  .swatch-input{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:6px 10px;
+  }
+  .swatch-input input[type="color"]{
+    appearance:none;
+    -webkit-appearance:none;
+    width:32px;
+    height:32px;
+    border:none;
+    background:none;
+    border-radius:3px;
+    padding:0;
+    cursor:pointer;
+  }
+  .swatch-input span{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    color:var(--muted);
+  }
+  select{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--text);
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px;
+    border-radius:3px;
+    padding:12px 14px;
+    cursor:pointer;
+  }
+  .file-drop{
+    border:1px dashed var(--line);
+    border-radius:3px;
+    padding:16px;
+    text-align:center;
+    font-size:13px;
+    color:var(--muted);
+    cursor:pointer;
+    transition:border-color .15s ease;
+  }
+  .file-drop:hover, .file-drop.has-file{
+    border-color:var(--accent);
+    color:var(--text);
+  }
+  .file-drop input{display:none;}
+  button{
+    width:100%;
+    background:var(--accent);
+    color:#04150D;
+    border:none;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.02em;
+    padding:16px;
+    border-radius:3px;
+    cursor:pointer;
+    transition:transform .1s ease, box-shadow .15s ease;
+  }
+  button:hover{box-shadow:0 0 0 3px var(--accent-dim);}
+  button:active{transform:scale(0.99);}
+  button:disabled{
+    background:var(--surface-2);
+    color:var(--muted);
+    cursor:not-allowed;
+    box-shadow:none;
+  }
+  button:focus-visible{outline:2px solid var(--text); outline-offset:2px;}
+  .error-msg{
+    color:var(--danger);
+    font-size:13px;
+    font-family:'JetBrains Mono',monospace;
+    margin-top:12px;
+    display:none;
+  }
+  .preview-panel{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:20px;
+  }
+  .scan-stage{
+    position:relative;
+    width:100%;
+    aspect-ratio:1/1;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:3px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .scan-stage img{
+    width:88%;
+    height:88%;
+    object-fit:contain;
+    opacity:0;
+    transition:opacity .2s ease;
+  }
+  .scan-stage img.visible{opacity:1;}
+  .scan-placeholder{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:var(--muted);
+    text-align:center;
+    padding:20px;
+    letter-spacing:0.05em;
+  }
+  .scanline{
+    position:absolute;
+    left:0; right:0;
+    height:2px;
+    background:var(--accent);
+    box-shadow:0 0 12px 2px var(--accent);
+    top:0;
+    opacity:0;
+    pointer-events:none;
+  }
+  .scanline.sweep{
+    animation:sweep 0.9s cubic-bezier(.4,0,.2,1) 1;
+  }
+  @keyframes sweep{
+    0%{top:0; opacity:1;}
+    92%{opacity:1;}
+    100%{top:100%; opacity:0;}
+  }
+  .meta-row{
+    display:flex;
+    justify-content:space-between;
+    width:100%;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:0.06em;
+  }
+  .download-link{
+    display:block;
+    width:100%;
+    text-align:center;
+    text-decoration:none;
+    color:var(--text);
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:13px;
+    font-size:14px;
+    font-weight:500;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .download-link.enabled:hover{
+    border-color:var(--accent);
+    color:var(--accent);
+  }
+  .download-link.disabled{
+    pointer-events:none;
+    color:var(--muted);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .scanline.sweep{animation:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">// text or link to matrix</p>
+      <h1>Signal</h1>
+    </div>
+    <p class="tagline">Turn any link or line of text into a scannable code, with your own colors and mark dropped in the center.</p>
+  </header>
+
+  <div class="grid">
+    <!-- CONTROL PANEL -->
+    <form class="panel" id="qr-form">
+      <p class="panel-label"><span>Input</span><span id="char-count">0 chars</span></p>
+
+      <div class="field">
+        <label for="data">Text or URL</label>
+        <textarea id="data" name="data" placeholder="https://example.com" required></textarea>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="fill_color">Fill</label>
+          <div class="swatch-input">
+            <input type="color" id="fill_color" name="fill_color" value="#000000">
+            <span id="fill-hex">#000000</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="back_color">Backdrop</label>
+          <div class="swatch-input">
+            <input type="color" id="back_color" name="back_color" value="#ffffff">
+            <span id="back-hex">#ffffff</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="error_level">Error correction tier</label>
+        <select id="error_level" name="error_level">
+          <option value="L">L — recovers ~7%</option>
+          <option value="M" selected>M — recovers ~15%</option>
+          <option value="Q">Q — recovers ~25%</option>
+          <option value="H">H — recovers ~30% (auto-used with a logo)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Center mark (optional)</label>
+        <label class="file-drop" id="file-drop-label" for="logo">
+          <span id="file-drop-text">Drop an image or click to choose</span>
+          <input type="file" id="logo" name="logo" accept="image/*">
+        </label>
+      </div>
+
+      <button type="submit" id="generate-btn">Generate</button>
+      <p class="error-msg" id="error-msg"></p>
+    </form>
+
+    <!-- PREVIEW PANEL -->
+    <div class="panel preview-panel">
+      <p class="panel-label" style="width:100%;"><span>Output</span><span id="modules-label">— modules</span></p>
+      <div class="scan-stage" id="scan-stage">
+        <div class="scan-placeholder" id="placeholder">Nothing generated yet.<br>Fill in the form and hit generate.</div>
+        <img id="qr-img" alt="Generated QR code">
+        <div class="scanline" id="scanline"></div>
+      </div>
+      <div class="meta-row">
+        <span id="size-label">size: —</span>
+        <span id="tier-label">tier: —</span>
+      </div>
+      <a href="#" class="download-link disabled" id="download-link" download="signal-qr.png">Download PNG</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const form = document.getElementById('qr-form');
+const dataField = document.getElementById('data');
+const charCount = document.getElementById('char-count');
+const fillColor = document.getElementById('fill_color');
+const backColor = document.getElementById('back_color');
+const fillHex = document.getElementById('fill-hex');
+const backHex = document.getElementById('back-hex');
+const logoInput = document.getElementById('logo');
+const fileDropText = document.getElementById('file-drop-text');
+const fileDropLabel = document.getElementById('file-drop-label');
+const generateBtn = document.getElementById('generate-btn');
+const errorMsg = document.getElementById('error-msg');
+const qrImg = document.getElementById('qr-img');
+const placeholder = document.getElementById('placeholder');
+const scanline = document.getElementById('scanline');
+const modulesLabel = document.getElementById('modules-label');
+const sizeLabel = document.getElementById('size-label');
+const tierLabel = document.getElementById('tier-label');
+const downloadLink = document.getElementById('download-link');
+
+dataField.addEventListener('input', () => {
+  charCount.textContent = `${dataField.value.length} chars`;
+});
+fillColor.addEventListener('input', () => fillHex.textContent = fillColor.value);
+backColor.addEventListener('input', () => backHex.textContent = backColor.value);
+logoInput.addEventListener('change', () => {
+  if (logoInput.files.length) {
+    fileDropText.textContent = logoInput.files[0].name;
+    fileDropLabel.classList.add('has-file');
+  } else {
+    fileDropText.textContent = 'Drop an image or click to choose';
+    fileDropLabel.classList.remove('has-file');
+  }
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errorMsg.style.display = 'none';
+  generateBtn.disabled = true;
+  generateBtn.textContent = 'Generating…';
+
+  const formData = new FormData(form);
+
+  try {
+    const res = await fetch('/generate', { method: 'POST', body: formData });
+    const payload = await res.json();
+
+    if (!res.ok) {
+      throw new Error(payload.error || 'Something went wrong.');
+    }
+
+    qrImg.src = payload.image;
+    qrImg.onload = () => {
+      placeholder.style.display = 'none';
+      qrImg.classList.add('visible');
+      scanline.classList.remove('sweep');
+      void scanline.offsetWidth; // restart animation
+      scanline.classList.add('sweep');
+    };
+
+    modulesLabel.textContent = `${payload.modules}×${payload.modules} modules`;
+    sizeLabel.textContent = `size: ${payload.size_px}px`;
+    tierLabel.textContent = `tier: ${document.getElementById('error_level').value}${logoInput.files.length ? ' (→H, logo)' : ''}`;
+
+    downloadLink.href = payload.image;
+    downloadLink.classList.remove('disabled');
+    downloadLink.classList.add('enabled');
+  } catch (err) {
+    errorMsg.textContent = err.message;
+    errorMsg.style.display = 'block';
+  } finally {
+    generateBtn.disabled = false;
+    generateBtn.textContent = 'Generate';
+  }
+});
+</script>
+</body>
+</html>
